@@ -61,11 +61,11 @@ details{background:#14221c;border:1px solid #25372e;border-radius:18px;margin:10
 summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:58px;font-weight:650;font-size:15px;gap:12px}
 summary::-webkit-details-marker{display:none}summary:after{content:'+';color:#83e7ae;font-size:23px;font-weight:400}details[open]>summary:after{content:'−'}details>section{border:0;padding:0 0 16px;margin:0;background:transparent!important}
 .row{flex-wrap:wrap}.row button{flex:1;min-width:110px}button:focus-visible,summary:focus-visible{outline:2px solid #83e7ae;outline-offset:3px}
-.dashhero .big{display:block;margin:8px 0}.dashsplit{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #ffffff24;padding-top:16px;margin-top:16px}.dashsplit b,.charttotal b{display:block;font-size:21px;margin-top:5px;overflow-wrap:anywhere}.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px 0}.quick button{background:#20352a;color:#a2f0bd;font-size:23px;padding:12px 3px;min-width:0}.quick button span{display:block;font-size:11px;margin-top:7px;line-height:1.3}.chartselect{width:auto;max-width:48%;margin:0 0 8px;padding:8px;font-size:13px;min-height:36px}.stackbar{height:15px;border-radius:20px;background:#293b30;display:flex;overflow:hidden;margin:16px 0}.stackbar span{height:100%}.chartlegend{display:flex;justify-content:space-between;gap:8px;margin:12px 0;font-size:14px}.chartlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}.smallbtn{font-size:12px;padding:8px 12px;min-height:36px;flex:0!important;min-width:0!important}.stats p{font-size:12px;margin-bottom:0}details{scroll-margin-top:20px}.reality{background:#20352a;border-radius:16px;padding:16px;margin:12px 0}.reality h2{margin-top:8px}#paydayPanel{scroll-margin-top:20px}.rewardrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #34483b}.rewardrow>span{font-size:24px}.rewardrow small{display:block;margin-top:4px}</style>
+.dashhero .big{display:block;margin:8px 0}.dashsplit{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #ffffff24;padding-top:16px;margin-top:16px}.dashsplit b,.charttotal b{display:block;font-size:21px;margin-top:5px;overflow-wrap:anywhere}.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px 0}.quick button{background:#20352a;color:#a2f0bd;font-size:23px;padding:12px 3px;min-width:0}.quick button span{display:block;font-size:11px;margin-top:7px;line-height:1.3}.chartselect{width:auto;max-width:48%;margin:0 0 8px;padding:8px;font-size:13px;min-height:36px}.stackbar{height:15px;border-radius:20px;background:#293b30;display:flex;overflow:hidden;margin:16px 0}.stackbar span{height:100%}.chartlegend{display:flex;justify-content:space-between;gap:8px;margin:12px 0;font-size:14px}.chartlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}.smallbtn{font-size:12px;padding:8px 12px;min-height:36px;flex:0!important;min-width:0!important}.stats p{font-size:12px;margin-bottom:0}details{scroll-margin-top:20px}.reality{background:#20352a;border-radius:16px;padding:16px;margin:12px 0}.reality h2{margin-top:8px}#paydayPanel{scroll-margin-top:20px}.rewardrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #34483b}.rewardrow>span{font-size:24px}.rewardrow small{display:block;margin-top:4px}button:disabled{opacity:.45;cursor:default}.leveltoast{position:fixed;top:max(20px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;background:#234d39;color:white;padding:18px;border-radius:16px;width:max-content;max-width:90%;animation:celebrate .3s ease-out}@keyframes celebrate{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}body[data-theme="Midnight"]{background:#101321}body[data-theme="Midnight"] section,body[data-theme="Midnight"] details{background:#1d2235;border-color:#39415b}body[data-theme="Arctic"]{background:#10232e}body[data-theme="Arctic"] section,body[data-theme="Arctic"] details{background:#193747;border-color:#396477}body[data-theme="Royal Gold"]{background:#211b10}body[data-theme="Royal Gold"] section,body[data-theme="Royal Gold"] details{background:#352a18;border-color:#68512c}body[data-theme="Royal Gold"] button:not(.secondary){background:#e7c66f} @media(prefers-reduced-motion:reduce){.leveltoast{animation:none}}</style>
 </head>
 <body>
 <main>
-<div class="tag">◈ IMPULSELOCK <span style="float:right">V0.6.2</span></div>
+<div class="tag">◈ IMPULSELOCK <span style="float:right">V0.6.3</span></div>
 <div id="view">
 <h1>Your money, your choice.</h1>
 <p>Loading your dashboard...</p>
@@ -119,6 +119,7 @@ render();
 }
 function render(){
 claimCompletedChallenge();
+applyTheme();
 state.saved=((state.budget.buckets.find(x=>x.name===state.goalName)||{}).amount||0)/100;
 let avoided=state.items.filter(x=>x.status==='avoided');
 let total=avoided.reduce((a,x)=>a+x.price,0);
@@ -229,8 +230,8 @@ if(tab==='Profile')h=`
 <button class="secondary" onclick="if(confirm('Erase all app data?')){localStorage.removeItem('impulselock');location.reload()}">Reset data</button>
 `;
 if(tab==='Budget')h=budgetView()+smartBudget();
-if(tab==='Profile')h+=backupView();
-if(tab==='Control')h=protectionView()+rewardsView()+h;
+if(tab==='Profile')h+=themeView()+backupView();
+if(tab==='Control')h=protectionView()+rewardsView()+missionsView()+h;
 if(tab==='Budget')h+=paydayView();
 
 $('view').innerHTML=h;
@@ -269,12 +270,20 @@ function claimCompletedChallenge(){
 let c=state.protection.challenge;if(!c||c.rewarded||Date.now()<c.end)return;
 if(state.items.some(x=>x.status==='purchased'&&x.decided>=c.start&&x.decided<c.end))return;
 let days=Math.round((c.end-c.start)/86400000), xp=({1:50,3:150,7:350,30:1500})[days];if(!xp)return;
-c.rewarded=true;state.rewards.xp+=xp;if(!state.rewards.earned.includes(days))state.rewards.earned.push(days);
+c.rewarded=true;awardXP(xp);if(!state.rewards.earned.includes(days))state.rewards.earned.push(days);
 try{localStorage.setItem('impulselock',JSON.stringify(state))}catch(e){}
 }
+function localDay(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+const themes=[['Emerald',0],['Midnight',100],['Arctic',500],['Royal Gold',1000]];
+function applyTheme(){let t=themes.find(x=>x[0]===state.rewards.theme&&state.rewards.xp>=x[1]);document.body.dataset.theme=t?t[0]:'Emerald'}
+function chooseTheme(i){let t=themes[i];if(t&&state.rewards.xp>=t[1]){state.rewards.theme=t[0];save()}}
+function themeView(){return '<section><h2>Unlockable themes</h2>'+themes.map(([n,x],i)=>'<div class="row"><span>'+n+' · '+x+' XP</span><button class="secondary smallbtn" '+(state.rewards.xp<x?'disabled':'')+' onclick="chooseTheme('+i+')">'+(state.rewards.xp<x?'Locked':(state.rewards.theme||'Emerald')===n?'Selected':'Apply')+'</button></div>').join('')+'</section>'}
+function missionsView(){let day=localDay(),m=state.rewards.missions||{},tasks=['Review my available budget','Review my upcoming bills','Reflect on a spending trigger'];return '<section><h2>Daily missions</h2><p>Complete a financial habit, then mark it done. Each earns 10 XP once per day.</p>'+tasks.map((t,i)=>'<div class="row"><span>'+t+'</span><button class="secondary smallbtn" '+(m[day+":"+i]?'disabled':'')+' onclick="claimMission('+i+')">'+(m[day+":"+i]?'✓ Done':'+10 XP')+'</button></div>').join('')+'</section>'}
+function claimMission(i){if(![0,1,2].includes(i))return;let m=state.rewards.missions||(state.rewards.missions={}),k=localDay()+':'+i;if(m[k])return;m[k]=true;awardXP(10);save()}
+function awardXP(n){let before=state.rewards.xp;state.rewards.xp+=n;let levels=[100,500,1000,2500,5000];if(levels.some(x=>before<x&&state.rewards.xp>=x)){let el=document.createElement('div');el.className='leveltoast';el.setAttribute('role','status');el.textContent='🏆 Level up! New milestone reached.';document.body.append(el);setTimeout(()=>el.remove(),4000)}}
 function rewardsView(){
 let xp=state.rewards.xp, levels=[[0,'Beginner'],[100,'Money Protector'],[500,'Money Guardian'],[1000,'Financial Warrior'],[2500,'Impulse Master'],[5000,'Financial Legend']],i=levels.reduce((a,x,j)=>xp>=x[0]?j:a,0),next=levels[i+1];
-return `<section class="hero"><small>LEVEL ${i+1} · REWARDS</small><h2 style="margin-top:8px">${levels[i][1]}</h2><strong class="big">${xp} XP</strong>${next?'<progress max="'+(next[0]-levels[i][0])+'" value="'+(xp-levels[i][0])+'"></progress><p>'+ (next[0]-xp)+' XP until '+next[1]+'</p>':'<p>Highest level reached</p>'}<details><summary>Achievement collection</summary>${[[1,'First Victory',50],[3,'Self-Control',150],[7,'Iron Discipline',350],[30,'Impulse Master',1500]].map(([d,n,x])=>'<div class="rewardrow"><span>'+ (state.rewards.earned.includes(d)?'🏆':'🔒')+'</span><div><b>'+n+'</b><small>'+d+'-day challenge · '+x+' XP</small></div></div>').join('')}</details><small>XP has no cash value. Challenges are based on self-reported purchases.</small></section>`;
+return `<section class="hero"><small>LEVEL ${i+1} · REWARDS</small><h2 style="margin-top:8px">${levels[i][1]}</h2><strong class="big">${xp} XP</strong>${next?'<progress max="'+(next[0]-levels[i][0])+'" value="'+(xp-levels[i][0])+'"></progress><p>'+ (next[0]-xp)+' XP until '+next[1]+'</p>':'<p>Highest level reached</p>'}<details><summary>Trophy room</summary>${[[1,'First Victory',50],[3,'Self-Control',150],[7,'Iron Discipline',350],[30,'Impulse Master',1500]].map(([d,n,x])=>'<div class="rewardrow"><span>'+ (state.rewards.earned.includes(d)?'🏆':'🔒')+'</span><div><b>'+n+'</b><small>'+d+'-day challenge · '+x+' XP</small></div></div>').join('')}</details><small>XP has no cash value. Challenges are based on self-reported purchases.</small></section>`;
 }
 function weekStart(){let d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return +d}
 function weeklyImpulse(){return state.items.filter(x=>x.status==='purchased'&&x.decided>=weekStart()).reduce((a,x)=>a+Math.round(x.price*100),0)}
