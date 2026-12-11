@@ -61,11 +61,11 @@ details{background:#14221c;border:1px solid #25372e;border-radius:18px;margin:10
 summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:58px;font-weight:650;font-size:15px;gap:12px}
 summary::-webkit-details-marker{display:none}summary:after{content:'+';color:#83e7ae;font-size:23px;font-weight:400}details[open]>summary:after{content:'−'}details>section{border:0;padding:0 0 16px;margin:0;background:transparent!important}
 .row{flex-wrap:wrap}.row button{flex:1;min-width:110px}button:focus-visible,summary:focus-visible{outline:2px solid #83e7ae;outline-offset:3px}
-</style>
+.dashhero .big{display:block;margin:8px 0}.dashsplit{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #ffffff24;padding-top:16px;margin-top:16px}.dashsplit b,.charttotal b{display:block;font-size:21px;margin-top:5px;overflow-wrap:anywhere}.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px 0}.quick button{background:#20352a;color:#a2f0bd;font-size:23px;padding:12px 3px;min-width:0}.quick button span{display:block;font-size:11px;margin-top:7px;line-height:1.3}.chartselect{width:auto;max-width:48%;margin:0 0 8px;padding:8px;font-size:13px;min-height:36px}.stackbar{height:15px;border-radius:20px;background:#293b30;display:flex;overflow:hidden;margin:16px 0}.stackbar span{height:100%}.chartlegend{display:flex;justify-content:space-between;gap:8px;margin:12px 0;font-size:14px}.chartlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}.smallbtn{font-size:12px;padding:8px 12px;min-height:36px;flex:0!important;min-width:0!important}.stats p{font-size:12px;margin-bottom:0}details{scroll-margin-top:20px}</style>
 </head>
 <body>
 <main>
-<div class="tag">◈ IMPULSELOCK <span style="float:right">V0.4.1</span></div>
+<div class="tag">◈ IMPULSELOCK <span style="float:right">V0.4.2</span></div>
 <div id="view">
 <h1>Your money, your choice.</h1>
 <p>Loading your dashboard...</p>
@@ -121,34 +121,7 @@ let total=avoided.reduce((a,x)=>a+x.price,0);
 let pending=state.items.filter(x=>x.status==='waiting');
 $('nav').innerHTML=['Home','Budget','Control','Coach','Goals','Profile'].map(t=>`<button class="${t===tab?'active':''}" onclick="go('${t}')"><span>${({"Home":"<svg width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 10l9-7 9 7v10h-6v-6H9v6H3z\"/></svg>","Budget":"<svg width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"3\"/><path d=\"M3 10h18m-6 5h3\"/></svg>","Control":"<svg width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/></svg>","Coach":"<svg width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z\"/></svg>","Goals":"<svg width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/></svg>","Profile":"<svg width=\"23\" height=\"23\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.65\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21v-2a8 8 0 0116 0v2\"/></svg>"})[t]}</span>${t}</button>`).join('');
 let h='';
-if(tab==='Home')h=`
-<h1>Make your money count.</h1>
-<p>Make room for what matters.</p>
-<section class="hero">
-<small>Potential spending avoided</small><br>
-<strong class="big">${money(total)}</strong>
-<p>${avoided.length} purchases resisted · ${pending.length} under review</p>
-</section>
-<section>
-<small>Available spending · shared budget</small>
-<h2>${money(state.budget.free/100)}</h2>
-<button class="secondary wide" onclick="go('Budget')">Manage budget</button>
-</section>
-<div class="stats">
-<section><small>Goal savings</small><b>${money(state.saved)}</b></section>
-<section><small>Under review</small><b>${money(pending.reduce((a,x)=>a+x.price,0))}</b></section>
-</div>
-<br>
-<button class="wide" onclick="go('Control')">＋ I'm tempted to buy something</button>
-<section>
-<h2>${esc(state.goalName)}</h2>
-<strong>${money(state.saved)} / ${money(state.goal)}</strong>
-<progress max="${state.goal}" value="${state.saved}"></progress>
-<p>Actual savings you recorded</p>
-</section>
-<h2>Waiting list</h2>
-${pending.length?pending.map(item).join(''):'<p>No purchases waiting. You are in control.</p>'}
-`;
+if(tab==='Home')h=dashboard(total,pending,avoided);
 if(tab==='Control')h=`
 <h1>Take control</h1>
 <section>
@@ -253,7 +226,7 @@ if(tab==='Profile')h=`
 `;
 if(tab==='Budget')h=budgetView()+smartBudget();
 if(tab==='Profile')h+=backupView();
-if(tab==='Home')h+=overview();
+
 $('view').innerHTML=h;
 if(tab==='Budget'){
 const titles=['Money in / out','Protected buckets','Transaction history','Automatic paycheck allocation','Bill calendar','Savings forecast'];
@@ -262,6 +235,28 @@ const heading=section.querySelector('h2');if(!heading||!titles.includes(heading.
 const title=heading.textContent;const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent=title;details.append(summary);section.before(details);heading.remove();details.append(section);details.open=title==='Protected buckets';
 });
 }
+}
+let chartMode='cash';
+function dashboard(total,pending,avoided){
+const b=state.budget, protectedCash=b.buckets.reduce((a,x)=>a+x.amount,0), all=b.free+protectedCash;
+const today=new Date(), cutoff=new Date(today.getFullYear(),today.getMonth(),today.getDate()+7);
+const key=[cutoff.getFullYear(),String(cutoff.getMonth()+1).padStart(2,'0'),String(cutoff.getDate()).padStart(2,'0')].join('-');
+const reserve=state.bills.filter(x=>x.date<=key).reduce((a,x)=>a+x.c,0);
+const safe=Math.max(0,b.free-reserve);
+return `<h1>Money at a glance</h1><p>Make room for what matters.</p>
+<section class="hero dashhero"><small>Estimated safe to spend</small><strong class="big">${money(safe/100)}</strong><p>After reserving bills due within 7 days from available cash.</p><div class="dashsplit"><div><small>Available cash</small><b>${money(b.free/100)}</b></div><div><small>Protected cash</small><b>${money(protectedCash/100)}</b></div></div></section>
+<div class="quick"><button onclick="go('Control')">＋<span>Pause purchase</span></button><button onclick="quickBudget('Money in / out')">↗<span>Add money</span></button><button onclick="quickBudget('Bill calendar')">▦<span>Bills</span></button><button onclick="go('Goals')">◎<span>Save</span></button></div>
+<section><div class="row"><h2>Money insights</h2><select class="chartselect" aria-label="Chart type" onchange="chartMode=this.value;render()"><option value="cash" ${chartMode==='cash'?'selected':''}>Cash</option><option value="decisions" ${chartMode==='decisions'?'selected':''}>Decisions</option></select></div>${insightChart(all,protectedCash,total)}</section>
+<div class="stats"><section><small>Potential spending avoided</small><b>${money(total)}</b><p>${avoided.length} skipped</p></section><section><small>Waiting to decide</small><b>${pending.length}</b><p>${money(pending.reduce((a,x)=>a+x.price,0))} on hold</p></section></div>
+<section><div class="row"><h2>${esc(state.goalName)}</h2><button class="secondary smallbtn" onclick="go('Goals')">View</button></div><b>${money(state.saved)} / ${money(state.goal)}</b><progress max="${state.goal}" value="${state.saved}"></progress></section>
+<div class="row"><h2>Waiting list</h2><button class="secondary smallbtn" onclick="go('Control')">View all</button></div>${pending.slice(0,2).map(item).join('')||'<p>No purchases on hold.</p>'}
+<small>Estimates depend on the records you enter. Bills already funded in buckets may be counted again in the cash reserve.</small>`;
+}
+function quickBudget(title){go('Budget');let d=Array.from($('view').querySelectorAll('details')).find(x=>x.querySelector('summary').textContent===title);if(d){d.open=true;d.scrollIntoView({block:'start'})}}
+function insightChart(all,protectedCash,total){
+let rows=chartMode==='cash'?[['Available',state.budget.free/100],['Protected',protectedCash/100]]:[['Skipped',total],['Purchased',state.items.filter(x=>x.status==='purchased').reduce((a,x)=>a+x.price,0)],['Waiting',state.items.filter(x=>x.status==='waiting').reduce((a,x)=>a+x.price,0)]];
+let sum=rows.reduce((a,x)=>a+x[1],0);
+return '<div class="charttotal"><small>'+ (chartMode==='cash'?'Total tracked cash':'Total logged purchase value')+'</small><b>'+money(sum)+'</b></div><div class="stackbar" role="img" aria-label="'+rows.map(x=>x[0]+' '+money(x[1])).join(', ')+'">'+rows.map((x,i)=>'<span style="width:'+(sum?100*x[1]/sum:0)+'%;background:'+['#83e7ae','#5592ab','#e4bb76'][i]+'"></span>').join('')+'</div>'+rows.map((x,i)=>'<div class="chartlegend"><span><i style="background:'+['#83e7ae','#5592ab','#e4bb76'][i]+'"></i>'+x[0]+'</span><b>'+money(x[1])+'</b></div>').join('');
 }
 function item(x){
 let m=Math.max(0,Math.ceil((x.until-Date.now())/60000));
