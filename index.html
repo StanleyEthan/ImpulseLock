@@ -61,11 +61,11 @@ details{background:#14221c;border:1px solid #25372e;border-radius:18px;margin:10
 summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:58px;font-weight:650;font-size:15px;gap:12px}
 summary::-webkit-details-marker{display:none}summary:after{content:'+';color:#83e7ae;font-size:23px;font-weight:400}details[open]>summary:after{content:'−'}details>section{border:0;padding:0 0 16px;margin:0;background:transparent!important}
 .row{flex-wrap:wrap}.row button{flex:1;min-width:110px}button:focus-visible,summary:focus-visible{outline:2px solid #83e7ae;outline-offset:3px}
-.dashhero .big{display:block;margin:8px 0}.dashsplit{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #ffffff24;padding-top:16px;margin-top:16px}.dashsplit b,.charttotal b{display:block;font-size:21px;margin-top:5px;overflow-wrap:anywhere}.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px 0}.quick button{background:#20352a;color:#a2f0bd;font-size:23px;padding:12px 3px;min-width:0}.quick button span{display:block;font-size:11px;margin-top:7px;line-height:1.3}.chartselect{width:auto;max-width:48%;margin:0 0 8px;padding:8px;font-size:13px;min-height:36px}.stackbar{height:15px;border-radius:20px;background:#293b30;display:flex;overflow:hidden;margin:16px 0}.stackbar span{height:100%}.chartlegend{display:flex;justify-content:space-between;gap:8px;margin:12px 0;font-size:14px}.chartlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}.smallbtn{font-size:12px;padding:8px 12px;min-height:36px;flex:0!important;min-width:0!important}.stats p{font-size:12px;margin-bottom:0}details{scroll-margin-top:20px}</style>
+.dashhero .big{display:block;margin:8px 0}.dashsplit{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #ffffff24;padding-top:16px;margin-top:16px}.dashsplit b,.charttotal b{display:block;font-size:21px;margin-top:5px;overflow-wrap:anywhere}.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px 0}.quick button{background:#20352a;color:#a2f0bd;font-size:23px;padding:12px 3px;min-width:0}.quick button span{display:block;font-size:11px;margin-top:7px;line-height:1.3}.chartselect{width:auto;max-width:48%;margin:0 0 8px;padding:8px;font-size:13px;min-height:36px}.stackbar{height:15px;border-radius:20px;background:#293b30;display:flex;overflow:hidden;margin:16px 0}.stackbar span{height:100%}.chartlegend{display:flex;justify-content:space-between;gap:8px;margin:12px 0;font-size:14px}.chartlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}.smallbtn{font-size:12px;padding:8px 12px;min-height:36px;flex:0!important;min-width:0!important}.stats p{font-size:12px;margin-bottom:0}details{scroll-margin-top:20px}.reality{background:#20352a;border-radius:16px;padding:16px;margin:12px 0}.reality h2{margin-top:8px}#paydayPanel{scroll-margin-top:20px}</style>
 </head>
 <body>
 <main>
-<div class="tag">◈ IMPULSELOCK <span style="float:right">V0.4.2</span></div>
+<div class="tag">◈ IMPULSELOCK <span style="float:right">V0.5</span></div>
 <div id="view">
 <h1>Your money, your choice.</h1>
 <p>Loading your dashboard...</p>
@@ -99,6 +99,7 @@ buckets:[
 log:[]
 };
 state.rules=state.rules||{};state.bills=state.bills||[];state.weeklySavings=state.weeklySavings||0;
+state.nextPayday=state.nextPayday||'';
 let tab='Home';
 const money=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -226,6 +227,7 @@ if(tab==='Profile')h=`
 `;
 if(tab==='Budget')h=budgetView()+smartBudget();
 if(tab==='Profile')h+=backupView();
+if(tab==='Budget')h+=paydayView();
 
 $('view').innerHTML=h;
 if(tab==='Budget'){
@@ -245,13 +247,16 @@ const reserve=state.bills.filter(x=>x.date<=key).reduce((a,x)=>a+x.c,0);
 const safe=Math.max(0,b.free-reserve);
 return `<h1>Money at a glance</h1><p>Make room for what matters.</p>
 <section class="hero dashhero"><small>Estimated safe to spend</small><strong class="big">${money(safe/100)}</strong><p>After reserving bills due within 7 days from available cash.</p><div class="dashsplit"><div><small>Available cash</small><b>${money(b.free/100)}</b></div><div><small>Protected cash</small><b>${money(protectedCash/100)}</b></div></div></section>
-<div class="quick"><button onclick="go('Control')">＋<span>Pause purchase</span></button><button onclick="quickBudget('Money in / out')">↗<span>Add money</span></button><button onclick="quickBudget('Bill calendar')">▦<span>Bills</span></button><button onclick="go('Goals')">◎<span>Save</span></button></div>
+${paydaySummary(safe)}<div class="quick"><button onclick="go('Control')">＋<span>Pause purchase</span></button><button onclick="quickBudget('Money in / out')">↗<span>Add money</span></button><button onclick="quickBudget('Bill calendar')">▦<span>Bills</span></button><button onclick="go('Goals')">◎<span>Save</span></button></div>
 <section><div class="row"><h2>Money insights</h2><select class="chartselect" aria-label="Chart type" onchange="chartMode=this.value;render()"><option value="cash" ${chartMode==='cash'?'selected':''}>Cash</option><option value="decisions" ${chartMode==='decisions'?'selected':''}>Decisions</option></select></div>${insightChart(all,protectedCash,total)}</section>
 <div class="stats"><section><small>Potential spending avoided</small><b>${money(total)}</b><p>${avoided.length} skipped</p></section><section><small>Waiting to decide</small><b>${pending.length}</b><p>${money(pending.reduce((a,x)=>a+x.price,0))} on hold</p></section></div>
 <section><div class="row"><h2>${esc(state.goalName)}</h2><button class="secondary smallbtn" onclick="go('Goals')">View</button></div><b>${money(state.saved)} / ${money(state.goal)}</b><progress max="${state.goal}" value="${state.saved}"></progress></section>
 <div class="row"><h2>Waiting list</h2><button class="secondary smallbtn" onclick="go('Control')">View all</button></div>${pending.slice(0,2).map(item).join('')||'<p>No purchases on hold.</p>'}
 <small>Estimates depend on the records you enter. Bills already funded in buckets may be counted again in the cash reserve.</small>`;
 }
+function paydayDays(){if(!state.nextPayday)return null;let now=new Date();let today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());return Math.round((Date.parse(state.nextPayday+'T00:00:00Z')-today)/86400000)}
+function paydaySummary(safe){let days=paydayDays();return '<section><div class="row"><h2>Payday planner</h2><button class="secondary smallbtn" onclick="go(\'Budget\');document.getElementById(\'paydayPanel\').scrollIntoView()">Edit</button></div>'+(days===null?'Set your next payday to calculate a daily allowance.':days<0?'Update your next payday.':'<div class="dashsplit"><div><small>Next payday</small><b>'+(days===0?'Today':days+' days')+'</b></div><div><small>Daily allowance</small><b>'+money(safe/100/Math.max(1,days))+'</b></div></div>')+'</section>'}
+function paydayView(){return `<section id="paydayPanel"><h2>Payday planner</h2><form onsubmit="event.preventDefault();state.nextPayday=$('nextPayday').value;save()"><label>Next expected paycheck date</label><input id="nextPayday" type="date" value="${esc(state.nextPayday)}" required><button>Save payday</button></form><p>Daily allowance divides estimated safe-to-spend cash by days until payday. Update the date after each paycheck.</p></section>`}
 function quickBudget(title){go('Budget');let d=Array.from($('view').querySelectorAll('details')).find(x=>x.querySelector('summary').textContent===title);if(d){d.open=true;d.scrollIntoView({block:'start'})}}
 function insightChart(all,protectedCash,total){
 let rows=chartMode==='cash'?[['Available',state.budget.free/100],['Protected',protectedCash/100]]:[['Skipped',total],['Purchased',state.items.filter(x=>x.status==='purchased').reduce((a,x)=>a+x.price,0)],['Waiting',state.items.filter(x=>x.status==='waiting').reduce((a,x)=>a+x.price,0)]];
@@ -307,7 +312,7 @@ let bills=$('bills').value==='yes';
 let planned=$('planned').value==='yes';
 let cost=Number($('cost').value);
 let reserve=state.bills.filter(b=>b.date<=new Date(Date.now()+7*86400000).toISOString().slice(0,10)).reduce((a,b)=>a+b.c,0)/100;let advice=cost>state.budget.free/100?'This exceeds your available spending balance.':cost>Math.max(0,state.budget.free/100-reserve)?'This may leave too little cash for bills due within seven days.':!bills?'Protect essentials first.':need?'Compare prices and prioritize your actual need.':!planned?'Try a 24-hour cooling-off period.':'Check your savings priorities before buying.';
-$('advice').innerHTML='<p><b>'+advice+'</b></p>';
+const safe=Math.max(0,state.budget.free/100-reserve);const ratio=safe>0?cost/safe:cost>0?Infinity:0;const risk=ratio>0.5||!bills?'High':ratio>0.2||!planned?'Moderate':'Low';$('advice').innerHTML='<div class="reality"><small>PURCHASE REALITY CHECK</small><h2>'+risk+' spending risk</h2><p>Estimated safe cash after purchase: '+money(safe-cost)+'</p><p>Share of safe cash: '+(Number.isFinite(ratio)?Math.round(ratio*100)+'%':'No safe cash available')+'</p><p>Suggested wait for nonessential purchases: '+(risk==='High'?'48 hours':risk==='Moderate'?'24 hours':'1 hour')+'</p><p><b>'+advice+'</b></p><small>Rule-based estimate, not a guarantee of affordability.</small></div>';
 }
 function calc(){
 let p=Number($('cost').value);
