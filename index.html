@@ -65,7 +65,7 @@ summary::-webkit-details-marker{display:none}summary:after{content:'+';color:#83
 </head>
 <body>
 <main>
-<div class="tag">◈ IMPULSELOCK <span style="float:right">V0.6.1</span></div>
+<div class="tag">◈ IMPULSELOCK <span style="float:right">V0.6.2</span></div>
 <div id="view">
 <h1>Your money, your choice.</h1>
 <p>Loading your dashboard...</p>
@@ -245,9 +245,7 @@ const title=heading.textContent;const details=document.createElement('details');
 let chartMode='cash';
 function dashboard(total,pending,avoided){
 const b=state.budget, protectedCash=b.buckets.reduce((a,x)=>a+x.amount,0), all=b.free+protectedCash;
-const today=new Date(), cutoff=new Date(today.getFullYear(),today.getMonth(),today.getDate()+7);
-const key=[cutoff.getFullYear(),String(cutoff.getMonth()+1).padStart(2,'0'),String(cutoff.getDate()).padStart(2,'0')].join('-');
-const reserve=state.bills.filter(x=>x.date<=key).reduce((a,x)=>a+x.c,0);
+const reserve=billReserve();
 const safe=Math.max(0,b.free-reserve);
 return `<h1>Money at a glance</h1><p>Make room for what matters.</p>
 <section class="hero dashhero"><small>Estimated safe to spend</small><strong class="big">${money(safe/100)}</strong><p>After reserving bills due within 7 days from available cash.</p><div class="dashsplit"><div><small>Available cash</small><b>${money(b.free/100)}</b></div><div><small>Protected cash</small><b>${money(protectedCash/100)}</b></div></div></section>
@@ -306,7 +304,7 @@ e.preventDefault();
 let price=cents('price');
 if(!price)return;
 state.items.unshift({
-id:Date.now(),
+id:Math.max(Date.now(),...state.items.map(x=>x.id+1)),
 name:$('name').value,
 price:price/100,
 trigger:$('trigger').value,
@@ -337,17 +335,18 @@ x.status=status;
 x.decided=Date.now();
 save();
 }
+function billReserve(){let t=new Date(),d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+7),key=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');return state.bills.filter(b=>b.date<=key).reduce((a,b)=>a+b.c,0)}
 function coach(){
 let need=$('need').value==='yes';
 let bills=$('bills').value==='yes';
 let planned=$('planned').value==='yes';
 let cost=Number($('cost').value);
-let reserve=state.bills.filter(b=>b.date<=new Date(Date.now()+7*86400000).toISOString().slice(0,10)).reduce((a,b)=>a+b.c,0)/100;let advice=cost>state.budget.free/100?'This exceeds your available spending balance.':cost>Math.max(0,state.budget.free/100-reserve)?'This may leave too little cash for bills due within seven days.':!bills?'Protect essentials first.':need?'Compare prices and prioritize your actual need.':!planned?'Try a 24-hour cooling-off period.':'Check your savings priorities before buying.';
+if(!$('cost').value||!Number.isFinite(cost)||cost<=0){$('advice').textContent='Enter a positive purchase price.';return;}let reserve=billReserve()/100;let advice=cost>state.budget.free/100?'This exceeds your available spending balance.':cost>Math.max(0,state.budget.free/100-reserve)?'This may leave too little cash for bills due within seven days.':!bills?'Protect essentials first.':need?'Compare prices and prioritize your actual need.':!planned?'Try a 24-hour cooling-off period.':'Check your savings priorities before buying.';
 const safe=Math.max(0,state.budget.free/100-reserve);const ratio=safe>0?cost/safe:cost>0?Infinity:0;const risk=ratio>0.5||!bills?'High':ratio>0.2||!planned?'Moderate':'Low';$('advice').innerHTML='<div class="reality"><small>PURCHASE REALITY CHECK</small><h2>'+risk+' spending risk</h2><p>Estimated safe cash after purchase: '+money(safe-cost)+'</p><p>Share of safe cash: '+(Number.isFinite(ratio)?Math.round(ratio*100)+'%':'No safe cash available')+'</p><p>Suggested wait for nonessential purchases: '+(risk==='High'?'48 hours':risk==='Moderate'?'24 hours':'1 hour')+'</p><p><b>'+advice+'</b></p><small>Rule-based estimate, not a guarantee of affordability.</small></div>';
 }
 function calc(){
 let p=Number($('cost').value);
-$('result').innerHTML=p>=0&&Number.isFinite(p)?`
+$('result').innerHTML=p>0&&Number.isFinite(p)?`
 <strong class="big">${(p/state.wage).toFixed(1)} hours</strong>
 <p>Budget remaining: ${money(state.budget.free/100-p)}</p>
 <p>Hours of work at your configured take-home wage · ${(p/state.goal*100).toFixed(1)}% of your goal</p>
@@ -422,12 +421,12 @@ return `<section><h2>Automatic paycheck allocation</h2><p>Set fixed dollar amoun
 }
 function setRules(e){e.preventDefault();state.rules=Object.fromEntries(state.budget.buckets.map((x,i)=>[x.name,cents('rule'+i)]));save()}
 function paycheck(e){e.preventDefault();let c=cents('paycheck');if(!c)return;let total=state.budget.buckets.reduce((a,x)=>a+(state.rules[x.name]||0),0);if(total>c)return alert('Allocation rules exceed this paycheck. Adjust them first.');state.budget.free+=c-total;state.budget.buckets.forEach(x=>{x.amount+=state.rules[x.name]||0});logBudget('Paycheck distributed',c);save()}
-function addBill(e){e.preventDefault();let c=cents('billAmount');if(!c)return;state.bills.push({name:$('billName').value.trim(),c,date:$('billDate').value,repeat:$('billRepeat').value});save()}
+function addBill(e){e.preventDefault();let c=cents('billAmount');if(!c)return;state.bills.push({name:$('billName').value.trim(),c,date:$('billDate').value,repeat:$('billRepeat').value,anchorDay:Number($('billDate').value.slice(-2))});save()}
 function removeBill(i){if(confirm('Remove this bill?')){state.bills.splice(i,1);save()}}
-function payBill(i){let b=state.bills[i];if(!b||!confirm('Record this bill as paid from available cash?'))return;if(b.c>state.budget.free)return alert('Not enough available cash. Release money from a protected bucket first if appropriate.');state.budget.free-=b.c;logBudget('Bill: '+b.name,-b.c);if(b.repeat==='monthly'){let [y,m,d]=b.date.split('-').map(Number);let next=new Date(y,m,1);let day=Math.min(d,new Date(next.getFullYear(),next.getMonth()+1,0).getDate());b.date=[next.getFullYear(),String(next.getMonth()+1).padStart(2,'0'),String(day).padStart(2,'0')].join('-')}else state.bills.splice(i,1);save()}
+function payBill(i){let b=state.bills[i];if(!b||!confirm('Record this bill as paid from available cash?'))return;if(b.c>state.budget.free)return alert('Not enough available cash. Release money from a protected bucket first if appropriate.');state.budget.free-=b.c;logBudget('Bill: '+b.name,-b.c);if(b.repeat==='monthly'){let [y,m,d]=b.date.split('-').map(Number);let next=new Date(y,m,1);b.anchorDay=b.anchorDay||d;let day=Math.min(b.anchorDay,new Date(next.getFullYear(),next.getMonth()+1,0).getDate());b.date=[next.getFullYear(),String(next.getMonth()+1).padStart(2,'0'),String(day).padStart(2,'0')].join('-')}else state.bills.splice(i,1);save()}
 function backupView(){return '<section><h2>Backup and recovery</h2><p>Backups contain private financial records. Keep them somewhere safe.</p><button onclick="exportBackup()">Export backup</button><p>Restore replaces current records.</p><input id="restore" type="file" accept=".json,application/json" onchange="restoreBackup(this)"></section>'}
 function exportBackup(){let a=document.createElement('a');let u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=u;a.download='impulselock-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}
-async function restoreBackup(input){try{let x=JSON.parse(await input.files[0].text());let valid=n=>Number.isSafeInteger(n)&&n>=0;if(!x||!Array.isArray(x.items)||!x.budget||!valid(x.budget.free)||!Array.isArray(x.budget.buckets)||!x.budget.buckets.every(b=>typeof b.name==='string'&&valid(b.amount))||!Array.isArray(x.budget.log)||!(x.wage>0)||!(x.goal>0)||typeof x.goalName!=='string'||!x.items.every(b=>typeof b.name==='string'&&Number.isSafeInteger(b.id)&&Number.isFinite(b.price)&&Number.isFinite(b.until))||!x.budget.log.every(b=>typeof b.name==='string'&&Number.isFinite(b.c)&&Number.isFinite(b.at)))throw Error('Invalid backup');if(!confirm('Replace all current app records?'))return;state={...x,rules:{},bills:[],weeklySavings:0};save();location.reload()}catch(e){alert('Could not restore backup: '+e.message)}}
+async function restoreBackup(input){try{let x=JSON.parse(await input.files[0].text());let valid=n=>Number.isSafeInteger(n)&&n>=0;if(!x||!Array.isArray(x.items)||!x.budget||!valid(x.budget.free)||!Array.isArray(x.budget.buckets)||!x.budget.buckets.every(b=>typeof b.name==='string'&&valid(b.amount))||!Array.isArray(x.budget.log)||!(x.wage>0)||!(x.goal>0)||typeof x.goalName!=='string'||!x.items.every(b=>typeof b.name==='string'&&Number.isSafeInteger(b.id)&&Number.isFinite(b.price)&&Number.isFinite(b.until))||!x.budget.log.every(b=>typeof b.name==='string'&&Number.isFinite(b.c)&&Number.isFinite(b.at)))throw Error('Invalid backup');if(x.bills!==undefined&&(!Array.isArray(x.bills)||!x.bills.every(b=>typeof b.name==='string'&&valid(b.c)&&typeof b.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(b.date))))throw Error('Invalid bills');if(x.rewards!==undefined&&(!x.rewards||!valid(x.rewards.xp)||!Array.isArray(x.rewards.earned)))throw Error('Invalid rewards');if(!confirm('Replace all current app records?'))return;state={...x,rules:x.rules||{},bills:x.bills||[],weeklySavings:x.weeklySavings||0,protection:x.protection||{limit:0,challenge:null},rewards:x.rewards||{xp:0,earned:[]}};save();location.reload()}catch(e){alert('Could not restore backup: '+e.message)}}
 function cents(id){
 let c=Math.round(Number($(id).value)*100);
 return Number.isSafeInteger(c)&&c>0?c:0;
@@ -488,6 +487,7 @@ render();
 $('view').textContent='App startup error: '+e.message;
 }
 setInterval(()=>{
+let c=state.protection.challenge;if(c&&!c.rewarded&&Date.now()>=c.end){claimCompletedChallenge();if(c.rewarded&&tab==='Control')render();}
 document.querySelectorAll('[data-until]').forEach(el=>{
 let m=Math.max(0,Math.ceil((Number(el.dataset.until)-Date.now())/60000));
 el.textContent=m?`${Math.floor(m/60)}h ${m%60}m remaining`:'Ready to reconsider';
