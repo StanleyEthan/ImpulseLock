@@ -1,13 +1,418 @@
-<!DOCTYPE html>
-<html>
+
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ImpulseLock">
+<meta name="theme-color" content="#0b1411">
 <title>ImpulseLock</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#19372b 0,#0b1411 48%);color:#eef8f2;font:16px system-ui;min-height:100vh}
+main{max-width:540px;margin:auto;padding:24px 18px 110px;padding-top:max(24px,env(safe-area-inset-top))}
+h1{font-size:32px;letter-spacing:-1.2px}
+h2{font-size:20px}
+small,p{color:#a5b9af}
+section{background:#14241d;border:1px solid #294137;border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 8px 24px #0002}
+strong.big{font-size:40px;color:#57e6a1}
+button,input,select{font:inherit;border-radius:12px;padding:13px;border:1px solid #355447}
+button{background:#57e6a1;color:#092116;font-weight:700;cursor:pointer;min-height:44px;transition:transform .15s}
+button:active{transform:scale(.97)}
+input,select{width:100%;background:#0c1913;color:white;margin:6px 0 12px}
+button.secondary{background:#233b30;color:#d9f7e6}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:#14241df2;padding:10px 4px calc(10px + env(safe-area-inset-bottom));gap:3px;backdrop-filter:blur(20px)}
+nav button{background:none;color:#a5b9af;border:0;font-size:11px;padding:10px 3px;flex:1;max-width:108px}
+nav button.active{color:#57e6a1;background:#223d30}
+nav button span{display:block;font-size:20px;margin-bottom:4px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.wide{width:100%}
+label{display:block;font-size:14px;color:#b8d0c2}
+progress{width:100%;accent-color:#57e6a1}
+.tag{color:#57e6a1;font-size:12px;letter-spacing:2px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats section{margin:0;padding:14px}
+.stats b{display:block;font-size:23px;margin-top:8px}
+.hero{background:linear-gradient(135deg,#214c37,#14241d)}
+.budget section{background:#112b43;border-color:#34536b}
+.budget button{background:#69be28;color:#102219}
+.budget .big,.budget .tag{color:#9be34f}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
-<body style="background:#0b1411;color:#57e6a1;font-family:Arial;text-align:center;padding:40px">
-<h1>ImpulseLock</h1>
-<p>Master your money. Master yourself.</p>
-<p>Connection successful!</p>
+<body>
+<main>
+<div class="tag">◈ IMPULSELOCK <span style="float:right">V0.3.1</span></div>
+<div id="view">
+<h1>Make your money count.</h1>
+<p>Loading your dashboard...</p>
+</div>
+</main>
+<nav id="nav"></nav>
+<script>
+const $=id=>document.getElementById(id);
+window.onerror=function(message){
+$('view').textContent='App error: '+message;
+};
+let state={
+items:[],
+wage:20,
+goal:1000,
+saved:0,
+goalName:'Emergency fund'
+};
+try{
+state={...state,...JSON.parse(localStorage.getItem('impulselock')||'{}')};
+}catch(e){}
+state.budget=state.budget||{
+free:0,
+buckets:[
+{name:'Rent',amount:0},
+{name:'Utilities',amount:0},
+{name:'Insurance',amount:0},
+{name:'Emergency fund',amount:0},
+{name:'Family savings',amount:0}
+],
+log:[]
+};
+let tab='Home';
+const money=n=>Number(n).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){
+try{
+localStorage.setItem('impulselock',JSON.stringify(state));
+}catch(e){
+alert('Storage unavailable. Changes may not persist.');
+}
+render();
+}
+function go(t){
+tab=t;
+render();
+}
+function render(){
+state.saved=((state.budget.buckets.find(x=>x.name===state.goalName)||{}).amount||0)/100;
+let avoided=state.items.filter(x=>x.status==='avoided');
+let total=avoided.reduce((a,x)=>a+x.price,0);
+let pending=state.items.filter(x=>x.status==='waiting');
+$('nav').innerHTML=['Home','Budget','Control','Coach','Goals','Profile'].map(t=>`<button class="${t===tab?'active':''}" onclick="go('${t}')"><span>${({Home:'⌂',Budget:'▣',Control:'◷',Coach:'✧',Goals:'◎',Profile:'⚙'})[t]}</span>${t}</button>`).join('');
+let h='';
+if(tab==='Home')h=`
+<h1>Make your money count.</h1>
+<p>Every intentional decision matters.</p>
+<section class="hero">
+<small>Potential spending avoided</small><br>
+<strong class="big">${money(total)}</strong>
+<p>${avoided.length} purchases resisted · ${pending.length} under review</p>
+</section>
+<section>
+<small>Available spending · shared budget</small>
+<h2>${money(state.budget.free/100)}</h2>
+<button class="secondary wide" onclick="go('Budget')">Manage family budget</button>
+</section>
+<div class="stats">
+<section><small>Goal savings</small><b>${money(state.saved)}</b></section>
+<section><small>Under review</small><b>${money(pending.reduce((a,x)=>a+x.price,0))}</b></section>
+</div>
+<br>
+<button class="wide" onclick="go('Control')">＋ I'm tempted to buy something</button>
+<section>
+<h2>${esc(state.goalName)}</h2>
+<strong>${money(state.saved)} / ${money(state.goal)}</strong>
+<progress max="${state.goal}" value="${state.saved}"></progress>
+<p>Actual savings you recorded</p>
+</section>
+<h2>Waiting list</h2>
+${pending.length?pending.map(item).join(''):'<p>No purchases waiting. You are in control.</p>'}
+`;
+if(tab==='Control')h=`
+<h1>Take control</h1>
+<section>
+<form onsubmit="add(event)">
+<label>What do you want to buy?</label>
+<input id="name" required maxlength="100" placeholder="New shoes">
+<label>Price ($)</label>
+<input id="price" type="number" min="0.01" step="0.01" required>
+<label>What triggered the urge?</label>
+<select id="trigger">
+<option>Boredom</option>
+<option>Stress</option>
+<option>Sale or discount</option>
+<option>Social media</option>
+<option>Other</option>
+</select>
+<label>Cooling-off period</label>
+<select id="hours">
+<option value="1">1 hour</option>
+<option value="12">12 hours</option>
+<option value="24" selected>24 hours</option>
+<option value="48">48 hours</option>
+<option value="72">72 hours</option>
+<option value="168">7 days</option>
+</select>
+<button class="wide">Start waiting</button>
+</form>
+</section>
+<h2>Purchase decisions</h2>
+${state.items.map(item).join('')||'<p>Nothing logged yet.</p>'}
+`;
+if(tab==='Coach')h=`
+<h1>Spending coach</h1>
+<section>
+<p>Think through your purchase before spending.</p>
+<label>Purchase price ($)</label>
+<input id="cost" type="number" min="0" oninput="calc();coach()" placeholder="150">
+<div id="result"></div>
+<label>Is this essential?</label>
+<select id="need" onchange="coach()">
+<option value="no">No, it is a want</option>
+<option value="yes">Yes, it is a need</option>
+</select>
+<label>Are bills and essentials covered?</label>
+<select id="bills" onchange="coach()">
+<option value="no">Not sure / no</option>
+<option value="yes">Yes</option>
+</select>
+<label>Was this purchase planned?</label>
+<select id="planned" onchange="coach()">
+<option value="no">No</option>
+<option value="yes">Yes</option>
+</select>
+<div id="advice" aria-live="polite"></div>
+<button class="secondary wide" onclick="calc();coach()">Evaluate purchase</button>
+<br><br>
+<button class="wide" onclick="go('Control')">Put it on hold</button>
+</section>
+<small>Guided checklist, not a connected AI service.</small>
+`;
+if(tab==='Goals')h=`
+<h1>Savings goals</h1>
+<section>
+<h2>${esc(state.goalName)}</h2>
+<strong class="big">${money(state.saved)}</strong>
+<p>of ${money(state.goal)}</p>
+<progress max="${state.goal}" value="${state.saved}"></progress>
+<form onsubmit="event.preventDefault();allocateGoal(Number($('deposit').value))">
+<label>Allocate available money to goal</label>
+<input id="deposit" type="number" min="0.01" step="0.01" required>
+<button>Add savings</button>
+</form>
+</section>
+<section>
+<form onsubmit="event.preventDefault();state.goalName=$('gn').value.trim();state.goal=Number($('ga').value);save()">
+<label>Goal name</label>
+<input id="gn" required maxlength="50" value="${esc(state.goalName)}">
+<label>Target ($)</label>
+<input id="ga" type="number" min="1" required value="${state.goal}">
+<button>Update goal</button>
+</form>
+</section>
+`;
+if(tab==='Profile')h=`
+<h1>Your settings</h1>
+<section>
+<form onsubmit="event.preventDefault();state.wage=Number($('wage').value);save()">
+<label>Hourly take-home pay ($)</label>
+<input id="wage" type="number" min="0.01" step="0.01" required value="${state.wage}">
+<button>Save settings</button>
+</form>
+<p>Starting wage is an example. Update it for accurate estimates.</p>
+</section>
+<section>
+<h2>Milestones</h2>
+<p>${avoided.length>=1?'✓':'○'} First purchase resisted</p>
+<p>${avoided.length>=5?'✓':'○'} Five purchases resisted</p>
+<p>${total>=100?'✓':'○'} $100 potential spending avoided</p>
+</section>
+<p>Data stays in this browser. No bank connection.</p>
+<button class="secondary" onclick="if(confirm('Erase all app data?')){localStorage.removeItem('impulselock');location.reload()}">Reset data</button>
+`;
+if(tab==='Budget')h=budgetView();
+$('view').innerHTML=h;
+}
+function item(x){
+let m=Math.max(0,Math.ceil((x.until-Date.now())/60000));
+let time=m?`${Math.floor(m/60)}h ${m%60}m remaining`:'Ready to reconsider';
+return `
+<section>
+<div class="row"><b>${esc(x.name)}</b><b>${money(x.price)}</b></div>
+<p>${esc(x.trigger)} · ${x.status==='waiting'?`<span data-until="${x.until}">${time}</span>`:esc(x.status)}</p>
+${x.decided?`<small>Decided ${new Date(x.decided).toLocaleString()}</small>`:''}
+${x.status==='waiting'?`<div class="row"><button onclick="decide(${x.id},'avoided')">Skip purchase</button><button class="secondary" onclick="decide(${x.id},'purchased')">Bought it</button></div>`:''}
+</section>`;
+}
+function add(e){
+e.preventDefault();
+let price=cents('price');
+if(!price)return;
+state.items.unshift({
+id:Date.now(),
+name:$('name').value,
+price:price/100,
+trigger:$('trigger').value,
+created:Date.now(),
+until:Date.now()+Number($('hours').value)*3600000,
+status:'waiting'
+});
+save();
+}
+function decide(id,status){
+let x=state.items.find(x=>x.id===id);
+if(!x||x.status!=='waiting')return;
+if(status==='purchased'&&Date.now()<x.until&&!confirm('Your waiting period is not over. Record this purchase anyway?'))return;
+if(status==='purchased'){
+let c=Math.round(x.price*100);
+if(c>state.budget.free){
+alert('Not enough unallocated money. Update your budget first.');
+return;
+}
+state.budget.free-=c;
+logBudget('Purchase: '+x.name,-c);
+}
+x.status=status;
+x.decided=Date.now();
+save();
+}
+function coach(){
+let need=$('need').value==='yes';
+let bills=$('bills').value==='yes';
+let planned=$('planned').value==='yes';
+let cost=Number($('cost').value);
+let advice=cost>state.budget.free/100?'This exceeds your available spending balance.':!bills?'Protect essentials first.':need?'Compare prices and prioritize your actual need.':!planned?'Try a 24-hour cooling-off period.':'Check your savings priorities before buying.';
+$('advice').innerHTML='<p><b>'+advice+'</b></p>';
+}
+function calc(){
+let p=Number($('cost').value);
+$('result').innerHTML=p>=0&&Number.isFinite(p)?`
+<strong class="big">${(p/state.wage).toFixed(1)} hours</strong>
+<p>Budget remaining: ${money(state.budget.free/100-p)}</p>
+<p>Hours of work at your configured take-home wage · ${(p/state.goal*100).toFixed(1)}% of your goal</p>
+`:'';
+}
+function logBudget(name,c){
+state.budget.log.unshift({name,c,at:Date.now()});
+}
+function budgetView(){
+let b=state.budget;
+return `
+<div class="budget">
+<div class="tag">STANLEY FAMILY BUDGET</div>
+<h1>Your money, organized.</h1>
+<section class="hero">
+<small>Total tracked cash</small>
+<strong class="big" style="display:block">${money((b.free+b.buckets.reduce((a,x)=>a+x.amount,0))/100)}</strong>
+<p>Available to spend: ${money(b.free/100)}</p>
+</section>
+<section>
+<h2>Money in / out</h2>
+<form onsubmit="cash(event)">
+<label>Amount ($)</label>
+<input id="cashAmount" type="number" min="0.01" step="0.01" required>
+<select id="cashType">
+<option value="in">Paycheck / add cash</option>
+<option value="out">Unallocated expense</option>
+</select>
+<button class="wide">Record transaction</button>
+</form>
+</section>
+<section>
+<h2>Protected buckets</h2>
+${b.buckets.map(x=>`<div class="row"><b>${esc(x.name)}</b><b>${money(x.amount/100)}</b></div><br>`).join('')}
+<form onsubmit="transfer(event)">
+<label>Bucket</label>
+<select id="bucket">
+${b.buckets.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('')}
+</select>
+<label>Amount ($)</label>
+<input id="transferAmount" type="number" min="0.01" step="0.01" required>
+<select id="direction">
+<option value="allocate">Protect money in bucket</option>
+<option value="release">Return to available spending</option>
+<option value="pay">Pay expense from bucket</option>
+</select>
+<button class="wide">Confirm</button>
+</form>
+<br>
+<form onsubmit="newBucket(event)">
+<label>New bucket name</label>
+<input id="bucketName" maxlength="50" required>
+<button class="secondary">Add bucket</button>
+</form>
+</section>
+<section>
+<h2>Transaction history</h2>
+${b.log.map(x=>`<p>${esc(x.name)} · ${money(x.c/100)}<br><small>${new Date(x.at).toLocaleString()}</small></p>`).join('')||'<p>No transactions yet.</p>'}
+</section>
+<p>Manual tracking only. Protected buckets are bookkeeping, not bank restrictions.</p>
+</div>`;
+}
+function cents(id){
+let c=Math.round(Number($(id).value)*100);
+return Number.isSafeInteger(c)&&c>0?c:0;
+}
+function cash(e){
+e.preventDefault();
+let c=cents('cashAmount');
+let out=$('cashType').value==='out';
+if(!c)return;
+if(out&&c>state.budget.free)return alert('Not enough available money.');
+state.budget.free+=out?-c:c;
+logBudget(out?'Expense':'Cash added',out?-c:c);
+save();
+}
+function transfer(e){
+e.preventDefault();
+let c=cents('transferAmount');
+let b=state.budget;
+let x=b.buckets[Number($('bucket').value)];
+let d=$('direction').value;
+if(!c||!x)return;
+if(d==='allocate'){
+if(c>b.free)return alert('Not enough available money.');
+b.free-=c;
+x.amount+=c;
+}else{
+if(c>x.amount)return alert('Not enough in this bucket.');
+x.amount-=c;
+if(d==='release')b.free+=c;
+}
+logBudget(d+': '+x.name,d==='pay'?-c:0);
+save();
+}
+function newBucket(e){
+e.preventDefault();
+let name=$('bucketName').value.trim();
+if(!name||state.budget.buckets.some(x=>x.name.toLowerCase()===name.toLowerCase()))return alert('Choose a unique bucket name.');
+state.budget.buckets.push({name,amount:0});
+save();
+}
+function allocateGoal(n){
+let c=Math.round(n*100);
+let b=state.budget;
+if(!Number.isSafeInteger(c)||c<=0||c>b.free)return alert('Not enough available money.');
+let x=b.buckets.find(x=>x.name===state.goalName);
+if(!x){
+x={name:state.goalName,amount:0};
+b.buckets.push(x);
+}
+b.free-=c;
+x.amount+=c;
+logBudget('Goal allocation: '+x.name,0);
+save();
+}
+try{
+render();
+}catch(e){
+$('view').textContent='App startup error: '+e.message;
+}
+setInterval(()=>{
+document.querySelectorAll('[data-until]').forEach(el=>{
+let m=Math.max(0,Math.ceil((Number(el.dataset.until)-Date.now())/60000));
+el.textContent=m?`${Math.floor(m/60)}h ${m%60}m remaining`:'Ready to reconsider';
+});
+},1000);
+</script>
 </body>
 </html>
